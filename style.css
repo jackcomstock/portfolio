@@ -1,0 +1,641 @@
+/* ==========================================================
+   Jack Comstock — Portfolio
+   8-column grid. Outer margin = gutter.
+   --W / --H are the window size without scrollbars (set in script.js),
+   so every measurement below lines up with the grid exactly.
+
+   Motion language:
+   - Home page titles roll letter by letter on hover; project text sits still.
+   - Images fade in and rise slightly each time they scroll into view,
+     always shown whole (never enlarged or cropped); they lean a little
+     with scroll speed.
+   - Between the home page and a project, a black curtain with soft
+     curved edges sweeps up over the page and lifts off the next one.
+     A direct visit or refresh shows the page straight away.
+   - Between projects, scrolling stays completely normal, with generous
+     white space between them. The projects loop: UOT 2026 leads into
+     Sarofsky.
+   ========================================================== */
+
+:root {
+  --W: 100vw;
+  --H: 100vh;
+  --m: calc(var(--W) * 0.0205);                 /* margin + gutter */
+  --col: calc((var(--W) - var(--m) * 9) / 8);   /* one column */
+  --step: calc(var(--col) + var(--m));          /* column + gutter */
+
+  --ink: #000;
+  --muted: #a3a3a3;
+  --soft: #666;
+  --blue: #0000ff;
+  --line: #707070;
+  --placeholder: #d9d9d9;
+
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --ease-out: cubic-bezier(.19, 1, .22, 1);     /* expo out: fast start, long settle */
+  --ease-rise: cubic-bezier(.22, 1, .36, 1);    /* quint out: settles cleanly, no long crawl */
+
+  --fs-nav: max(13px, min(calc(var(--W) * 0.0125), calc(var(--H) * 0.026)));
+  --fs-small: max(12px, calc(var(--W) * 0.0105));
+  --fs-title: max(26px, calc(var(--W) * 0.031));
+  --edge: min(calc(var(--W) * 0.024), calc(var(--H) * 0.045));  /* header/footer inset */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+html { scroll-behavior: auto; }   /* smooth scrolling is handled in script.js */
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+
+/* ---------- Curtain between the home page and projects ---------- */
+
+.page-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: none;
+  background: #000;
+  pointer-events: none;
+}
+.arriving .page-curtain { display: block; }   /* covered until script.js lifts it */
+
+/* ---------- Cursor ---------- */
+
+.cursor {
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 200;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    width .5s var(--ease-out), height .5s var(--ease-out), margin .5s var(--ease-out),
+    background-color .3s ease, opacity .3s ease;
+}
+.cursor.is-visible { opacity: 1; }
+.cursor.is-link {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  background: transparent;
+}
+.cursor.is-down { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+@media (pointer: fine) {
+  .has-cursor, .has-cursor a { cursor: none; }
+}
+
+/* ---------- Header ---------- */
+
+.site-header {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  column-gap: var(--m);
+  padding: var(--edge) var(--m) 0;
+  font-size: var(--fs-nav);
+  line-height: 1.2;
+}
+.site-header .name    { grid-column: 1 / 3; }
+.site-header .info-toggle { grid-column: 7 / 9; justify-self: end; }
+.site-header a        { transition: opacity .3s ease; }
+.site-header a:hover  { opacity: .5; }
+
+/* ==========================================================
+   HOME — always fits the window, never scrolls
+   ========================================================== */
+
+.page-index {
+  /* Where the list starts and how tall each row is.
+     Each takes whichever is smaller: the width-based size from the
+     design, or what still fits the window's height. */
+  --listTop: min(calc(var(--W) * 0.149), calc(var(--H) * 0.21));
+  --rowH: min(
+    calc(var(--W) * 0.081),
+    calc((var(--H) - var(--listTop) - var(--H) * 0.11) / var(--rows, 7))
+  );
+  --fs-list: calc(var(--rowH) * 0.43);
+  --fs-idx-small: max(10px, min(calc(var(--W) * 0.0105), calc(var(--rowH) * 0.15)));
+
+  height: var(--H);
+  overflow: hidden;
+}
+
+.project-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--listTop) 0 0;
+}
+
+.project-row {
+  position: relative;
+  height: var(--rowH);
+  margin-top: -1px;                       /* neighbouring lines overlap */
+  border-top: 1px solid transparent;
+  border-bottom: 1px solid transparent;
+  transition: border-color .4s ease;
+}
+
+.row-link {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-left: calc(var(--m) + var(--step) * 2);   /* title starts on column 3 */
+}
+
+.row-inner {
+  display: flex;
+  align-items: baseline;
+  white-space: nowrap;
+  transition: transform .8s var(--ease-out), color .35s ease;
+}
+
+.row-num {
+  /* sits in the gutter to the left of the title */
+  width: calc(var(--fs-list) * 0.35);
+  margin-left: calc(var(--fs-list) * -0.51);
+  margin-right: calc(var(--fs-list) * 0.16);
+  text-align: right;
+  font-size: var(--fs-idx-small);
+}
+
+/* Title: a masked line. Each letter carries a copy of itself just
+   below (text-shadow); on hover the letters roll up to the copy. */
+.row-title {
+  --roll: 1.45em;                  /* height of the mask = distance letters roll */
+  display: inline-block;
+  overflow: hidden;
+  font-size: var(--fs-list);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  padding: .1em 0 .25em;           /* room for ascenders and descenders (g, y, p) */
+  margin: -.1em 0 -.25em;          /* ...without changing the row's rhythm */
+}
+.row-line { display: inline-block; }
+.row-title .ch {
+  display: inline-block;
+  text-shadow: 0 var(--roll) currentColor;
+  will-change: transform;
+  transition: transform .6s var(--ease-rise);
+  transition-delay: calc(var(--i) * 14ms);
+}
+
+.row-cat {
+  margin-left: calc(var(--fs-list) * 0.35);
+  font-size: var(--fs-idx-small);
+}
+
+/* Hover previews: bottom-aligned to the row's lower line.
+   --pmax (set in script.js) stops them at the halfway point
+   of the project title above. */
+.row-previews {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.row-previews img {
+  position: absolute;
+  left: var(--x, 58.4%);
+  width: var(--w, 18.8%);
+  bottom: calc(var(--lift, 0) * 100%);                         /* raised off the bottom line */
+  height: auto;
+  max-height: calc(var(--pmax, 150%) - var(--lift, 0) * var(--rowH));   /* still stops at the title above */
+  object-fit: contain;
+  object-position: left bottom;
+  /* --ct/--cr/--cb/--cl trim a cropped picture's edges (script.js);
+     the shift keeps its visible part on the line */
+  translate: calc(var(--cl, 0%) * -1) var(--cb, 0%);
+  clip-path: inset(100% var(--cr, 0%) var(--cb, 0%) var(--cl, 0%));
+  transition: clip-path .9s var(--ease-out);
+}
+.row-previews img:nth-child(2) { transition-delay: .07s; }
+
+/* Hover / keyboard focus state */
+.project-row:hover,
+.project-row:has(.row-link:focus-visible) {
+  z-index: 5;
+  border-color: var(--line);
+}
+.project-row:hover .row-inner,
+.project-row:has(.row-link:focus-visible) .row-inner {
+  transform: translateX(calc(var(--step) * -1));   /* slides back one column */
+}
+.project-row:hover .ch,
+.project-row:has(.row-link:focus-visible) .ch { transform: translateY(calc(var(--roll) * -1)); }
+.project-row:hover .row-previews img,
+.project-row:has(.row-link:focus-visible) .row-previews img {
+  clip-path: inset(var(--ct, 0%) var(--cr, 0%) var(--cb, 0%) var(--cl, 0%));
+}
+.row-link:focus-visible { outline: none; }
+
+.site-footer {
+  position: fixed;
+  right: var(--m);
+  bottom: var(--edge);
+  font-size: var(--fs-nav);
+  color: var(--soft);
+}
+
+/* ==========================================================
+   WORK — continuous scroll, one page per project
+   ========================================================== */
+
+/* Header, project list and folio take the colors of the project behind
+   them (script.js sets --ui-ink / --ui-muted): black on white, or a
+   project's own colors, like Palma's navy on blue. */
+.page-work {
+  --ui-ink: #000;
+  --ui-muted: #a3a3a3;
+}
+.page-work .site-header,
+.page-work .folio {
+  color: var(--ui-ink);
+}
+.page-work .site-header { position: fixed; }
+
+/* The cursor follows the same colors on project pages */
+.page-work .cursor {
+  mix-blend-mode: normal;
+  background: var(--ui-ink);
+  border-color: var(--ui-ink);
+}
+.page-work .cursor.is-link { background: transparent; }
+
+.sidebar {
+  position: fixed;
+  pointer-events: none;        /* the empty space around the links lets the page through */
+  z-index: 30;
+  top: calc(var(--W) * 0.152);
+  left: var(--m);
+  width: calc(var(--col) * 2 + var(--m));
+  font-size: var(--fs-small);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.sidebar a {
+  display: block;
+  width: fit-content;          /* only the words themselves respond to the pointer */
+  margin-bottom: calc(var(--W) * 0.029);
+  color: var(--ui-muted);
+  transition: opacity .3s ease;
+}
+.sidebar a           { pointer-events: auto; }
+.sidebar a:hover     { opacity: .6; }
+.sidebar a.is-active { color: var(--ui-ink); }
+
+/* Folio: page number in the corner, rolls to the next number */
+.folio {
+  position: fixed;
+  z-index: 30;
+  left: var(--m);
+  bottom: var(--edge);
+  display: flex;
+  align-items: baseline;
+  font-size: var(--fs-nav);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.folio-window { display: inline-block; height: 1em; overflow: hidden; }
+.folio-strip  { display: block; transition: transform 1.1s var(--ease-out); }
+.folio-strip span { display: block; height: 1em; }
+.folio-total  { margin-left: .35em; opacity: .5; }
+
+/* ---------- The pages ---------- */
+
+.project {
+  position: relative;
+  min-height: var(--H);
+  background: transparent;           /* the page color blends behind it (script.js) */
+  padding: calc(var(--W) * 0.095) var(--m) calc(var(--H) * 0.32) calc(var(--m) + var(--step) * 2);
+}
+
+/* Hairline across columns 3–8 above each project (static) */
+.project-rule {
+  position: absolute;
+  top: calc(var(--W) * 0.055);
+  left: calc(var(--m) + var(--step) * 2);
+  right: var(--m);
+  height: 1px;
+  background: var(--ink);
+}
+
+/* Title on cols 3–5, category / year / text on cols 6–8 */
+.project-head {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  column-gap: var(--m);
+  align-items: baseline;
+}
+.project-title-cell { grid-column: 1 / 4; grid-row: 1 / span 2; }   /* runs alongside the description */
+.project-title-cell.has-note {        /* leaves room so the title never runs into the note */
+  padding-bottom: calc(var(--fs-small) * 1.55 + var(--W) * 0.012);
+}
+.project-note {
+  /* bottom of the description's row, same size and line height as the
+     description, so it shares the baseline of its last line */
+  grid-column: 1 / 4; grid-row: 2;
+  align-self: end;
+  justify-self: start;
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+}
+.project-link {                        /* "Visit Live Site Here" */
+  display: inline-block;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  text-decoration-thickness: 1px;
+  transition: opacity .3s ease;
+}
+.project-link:hover { opacity: .6; }
+.project-title {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+.project-cat  { grid-column: 4; font-size: var(--fs-small); }
+.project-year { grid-column: 5; font-size: var(--fs-small); }
+.project-desc {
+  grid-column: 4 / 7;
+  margin: calc(var(--W) * 0.02) 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+}
+
+/* Images */
+.project-media {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--m);
+  margin-top: calc(var(--W) * 0.065);
+  visibility: hidden;              /* until images are placed */
+}
+.project-media.is-ready { visibility: visible; }
+
+.media        { position: relative; margin: 0; grid-column: 1 / -1; }
+.media.full   { grid-column: 1 / -1; }
+.media.left   { grid-column: 1 / 4; }
+.media.right  { grid-column: 4 / 7; }
+
+.media img    { width: 100%; height: auto; }
+.media.video { background: #000; }   /* shows while the video loads */
+.media.video iframe { display: block; width: 100%; height: 100%; border: 0; }   /* actual size of the column, never cropped */
+.media.video { position: relative; }
+.video-shield {                       /* keeps the scroll wheel on the page (script.js) */
+  position: absolute; inset: 0 0 64px 0; z-index: 1;   /* leaves the control bar uncovered */
+  background: transparent; border: 0; padding: 0;
+  cursor: pointer;
+}
+.has-cursor .video-shield { cursor: none; }
+
+.media.missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 10;
+  background: var(--placeholder);
+  color: var(--soft);
+  font-size: var(--fs-small);
+}
+
+.placeholder {
+  grid-column: 1 / 4;
+  aspect-ratio: 232 / 300;
+  background: var(--placeholder);
+}
+
+/* Image reveal: fades in and rises slightly every time it scrolls
+   into view (it resets once it's fully out of view). */
+.js .reveal {
+  opacity: 0;
+  translate: 0 16px;
+  transition: opacity .7s ease, translate .9s var(--ease-rise);
+}
+.js .reveal.media.right { transition-delay: .08s; }
+.js .reveal.is-in { opacity: 1; translate: 0 0; }
+
+/* Used when resetting a page so it can play its arrival again */
+.no-anim, .no-anim * { transition: none !important; }
+
+
+/* ---------- Contact/About panel ---------- */
+
+.info-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 110;                         /* over the page, list and page number */
+  background: rgba(255, 255, 255, .93);
+  color: #000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .4s ease, visibility 0s linear .4s;
+}
+.info-open .info-panel {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .4s ease;
+}
+.info-open .site-header {              /* header stays on top, in black */
+  z-index: 115;
+  color: #000;
+}
+.info-open .cursor { background: #000; border-color: #000; mix-blend-mode: normal; }
+.info-open .cursor.is-link { background: transparent; }
+
+.info-grid {                          /* measured from the layout (1440 wide) */
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  column-gap: var(--m);
+  /* Experience / Education start at the same height whatever the length
+     of the text above (unless it runs long, then they move down) */
+  grid-template-rows: minmax(calc(var(--W) * 0.248), auto) auto;
+  padding: calc(var(--W) * 0.1465) var(--m) calc(var(--W) * 0.08);
+  font-size: max(14px, calc(var(--W) * 0.0139));   /* 20px at 1440 */
+  line-height: 1.2;
+}
+.info-about,
+.info-experience { grid-column: 1 / 4; }
+.info-contact,
+.info-education  { grid-column: 5 / 8; }
+.info-about, .info-contact { padding-bottom: calc(var(--W) * 0.04); }
+.info-heading {
+  margin: 0 0 1.2em;                   /* one blank line, like the layout */
+  font: inherit;
+}
+.info-block p { margin: 0 0 1.2em; }
+.info-block p:last-child { margin-bottom: 0; }
+.info-links a {
+  display: block;
+  width: fit-content;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  text-decoration-thickness: 1px;
+  transition: opacity .3s ease;
+}
+.info-links a:hover { opacity: .5; }
+
+/* ---------- Enlarged image ---------- */
+
+.media img { cursor: zoom-in; }
+.has-cursor .media img { cursor: none; }
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;                       /* above the page, below the cursor */
+  background: rgba(255, 255, 255, 0);
+  cursor: zoom-out;
+  transition: background-color .55s var(--ease-rise);
+}
+.lightbox.is-open { background: rgba(14, 14, 14, .8); }   /* page shows through slightly */
+
+/* Close: a thin X, top right, lined up with "Contact" in the header */
+.lightbox-close {
+  position: absolute;
+  top: calc(var(--edge) - 4px);
+  right: calc(var(--m) - 4px);
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .4s ease .15s;
+}
+.lightbox.is-open .lightbox-close { opacity: 1; }
+.lightbox-close::before,
+.lightbox-close::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  right: 4px;
+  height: 1.5px;
+  background: #fff;
+  transition: opacity .3s ease;
+}
+.lightbox-close::before { transform: rotate(45deg); }
+.lightbox-close::after  { transform: rotate(-45deg); }
+.lightbox-close:hover::before,
+.lightbox-close:hover::after { opacity: .6; }
+.lightbox-close:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+.has-cursor .lightbox-close { cursor: none; }
+
+/* The cursor turns white over the dark backdrop */
+.lightbox-open .cursor,
+.page-work.lightbox-open .cursor { background: #fff; border-color: #fff; }
+.lightbox-open .cursor.is-link { background: transparent; }
+.has-cursor .lightbox { cursor: none; }
+.media-inner.is-cropped,
+.lightbox-img.is-cropped { position: relative; overflow: hidden; }
+.media-inner.is-cropped img,
+.lightbox-img.is-cropped img {
+  position: absolute; top: 0; left: 0;
+  max-width: none; height: auto;
+}
+.lightbox-img.is-cropped img { width: 100%; }
+.lightbox-img {
+  position: absolute;
+  max-width: none;
+  transform-origin: 0 0;
+  transition: transform .55s var(--ease-rise);
+  will-change: transform;
+}
+
+/* ---------- Grid overlay (press G) ---------- */
+
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  grid-template-columns: repeat(8, 1fr);
+  column-gap: var(--m);
+  padding: 0 var(--m);
+  pointer-events: none;
+}
+.grid-overlay span { background: rgba(230, 80, 80, .16); }
+.show-grid .grid-overlay { display: grid; }
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor, .page-curtain { display: none !important; }
+  .lightbox, .lightbox-img { transition: none !important; }
+  .has-cursor, .has-cursor a { cursor: auto; }
+  .js .reveal { opacity: 1 !important; translate: none !important; }
+  .project-media { transform: none !important; }
+}
+
+/* ==========================================================
+   Small screens
+   ========================================================== */
+
+@media (max-width: 760px) {
+  :root {
+    --m: 5vw;
+    --fs-nav: 15px;
+    --fs-small: 13px;
+    --fs-title: 8vw;
+    --edge: 5vw;
+  }
+
+  .page-index {
+    --listTop: min(30vw, calc(var(--H) * 0.2));
+    --rowH: min(18vw, calc((var(--H) - var(--listTop) - var(--H) * 0.1) / var(--rows, 7)));
+    --fs-list: min(calc(var(--rowH) * 0.44), 6.6vw);
+    --fs-idx-small: 11px;
+  }
+
+  .site-header .name  { grid-column: 1 / 5; }
+  .site-header .info-toggle { grid-column: 5 / 9; justify-self: end; }
+  .info-grid { grid-template-columns: 1fr; grid-template-rows: none; row-gap: 10vw; padding-top: 28vw; font-size: 15px; }
+  .info-about, .info-contact { padding-bottom: 0; }
+  .info-about, .info-experience, .info-contact, .info-education { grid-column: 1; }
+
+  .row-link     { padding-left: calc(var(--m) + 18px); }
+  .row-num      { width: 12px; margin-left: -18px; margin-right: 6px; }
+  .row-cat      { display: none; }
+  .row-previews { display: none; }
+  .project-row:hover .row-inner,
+  .project-row:has(.row-link:focus-visible) .row-inner { transform: none; }
+
+  .sidebar { display: none; }
+  .project { padding: 26vw var(--m) 30vw; }
+  .project-rule { left: var(--m); top: 12vw; }
+  .project-head { grid-template-columns: 1fr 1fr; row-gap: 4vw; }
+  .project-title-cell { grid-column: 1 / -1; grid-row: auto; }
+  .project-title-cell.has-note { padding-bottom: 0; }
+  .project-note { grid-column: 1 / -1; grid-row: 2; margin-top: 4vw; }   /* more room under the title on phones */
+  .project-cat   { grid-column: 1; }
+  .project-year  { grid-column: 2; }
+  .project-desc  { grid-column: 1 / -1; margin-top: 0; }
+  .project-media { grid-template-columns: 1fr; }
+  .media.left, .media.right, .placeholder { grid-column: 1 / -1; }
+}
