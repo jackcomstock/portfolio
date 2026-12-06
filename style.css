@@ -628,7 +628,7 @@ img { display: block; max-width: 100%; }
 
   .sidebar { display: none; }
   .project { padding: 26vw var(--m) 30vw; }
-  .project-rule { left: var(--m); top: 12vw; }
+  .project-rule { left: var(--m); top: 19vw; }   /* closer to the title on phones */
   .project-head { grid-template-columns: 1fr 1fr; row-gap: 4vw; }
   .project-title-cell { grid-column: 1 / -1; grid-row: auto; }
   .project-title-cell.has-note { padding-bottom: 0; }

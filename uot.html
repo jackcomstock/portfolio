@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UOT 2026 — Jack Comstock</title>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    document.documentElement.classList.add("js");
+    // arriving from another page of the site: start covered by the curtain
+    if (sessionStorage.getItem("curtain") === "1") document.documentElement.classList.add("arriving");
+  </script>
+</head>
+<!-- Same page as work.html; opens on UOT 2026. -->
+<body class="page-work">
+
+  <header class="site-header">
+    <a class="name" href="index.html">Jack Comstock</a>
+    <a class="info-toggle" href="#info-panel">Contact/About</a>
+  </header>
+
+  <!-- Left column project list; the current project turns black as you scroll -->
+  <nav class="sidebar" id="sidebar" aria-label="Projects"></nav>
+
+  <!-- Every project, one after another -->
+  <main class="projects" id="projects"></main>
+
+  <!-- Page number, bottom left -->
+  <div class="folio" id="folio" aria-hidden="true"></div>
+
+  <!-- Black curtain with curved edges, between the home page and projects -->
+  <div class="page-curtain" id="page-curtain" aria-hidden="true"></div>
+
+  <!-- Press "G" to show/hide the 8-column grid -->
+  <div class="grid-overlay" aria-hidden="true"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

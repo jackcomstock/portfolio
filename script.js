@@ -1,7 +1,7 @@
 /* ==========================================================
    Jack Comstock — Portfolio
    Edit the PROJECTS list to add text and images.
-   Both pages (index.html and work.html) are built from it.
+   Both pages (index.html and the project pages) are built from it.
    ========================================================== */
 
 // Folder your images live in, relative to the HTML files.
@@ -46,9 +46,23 @@ const INFO = {
             and the color of the other names in the side list. Without
             them a project is black on white.
 */
+/* Each project has its own address: jackcomstock.work/palma, /pitch …
+   (palma.html etc. are small copies of work.html; the server serves
+   palma.html at /palma). Opened straight from your computer, the
+   links use the .html file names instead. */
+const ON_SERVER = /^https?:$/.test(location.protocol);
+const projectURL = (slug) => (ON_SERVER ? slug : slug + '.html');
+// old addresses (work.html#textbook-redesign) still land on the right project
+const OLD_SLUGS = {
+  'sarofsky-website-redesign': 'sarofsky',
+  'textbook-redesign': 'textbook',
+  'aesthetica-magazine': 'aesthetica',
+  'uot-2026': 'uot'
+};
+
 const PROJECTS = [
   {
-    slug: 'sarofsky-website-redesign',
+    slug: 'sarofsky',
     title: 'Sarofsky Website Redesign',
     sidebar: 'Sarofsky Website Redesign',
     category: 'Web Design',
@@ -77,7 +91,7 @@ const PROJECTS = [
     previews: ['sarofsky1.jpg', 'sarofsky5.jpg']
   },
   {
-    slug: 'textbook-redesign',
+    slug: 'textbook',
     title: 'Textbook Redesign',
     sidebar: 'Textbook Redesign',
     category: 'Editorial',
@@ -125,7 +139,7 @@ const PROJECTS = [
     previews: ['palma1.jpg', 'palma2.png']
   },
   {
-    slug: 'aesthetica-magazine',
+    slug: 'aesthetica',
     title: 'Aesthetica Magazine',
     sidebar: 'Aesthetica Magazine',
     category: 'Editorial',
@@ -182,7 +196,7 @@ const PROJECTS = [
     previews: []
   },
   {
-    slug: 'uot-2026',
+    slug: 'uot',
     title: 'UOT 2026',
     sidebar: 'UOT 2026',
     category: 'Video Editing',
@@ -576,7 +590,7 @@ function buildIndex() {
     row.style.setProperty('--r', i);
 
     const link = el('a', 'row-link');
-    link.href = 'work.html#' + p.slug;
+    link.href = projectURL(p.slug);
     link.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;   // new tab etc.
       e.preventDefault();
@@ -702,7 +716,7 @@ function buildWork() {
 
   PROJECTS.forEach((p, i) => {
     const a = el('a', '', p.sidebar);
-    a.href = '#' + p.slug;
+    a.href = projectURL(p.slug);
     a.addEventListener('click', (e) => {
       e.preventDefault();
       SmoothScroll.to(sections[FIRST + i].offsetTop);
@@ -876,7 +890,11 @@ function buildWork() {
       void sidebar.offsetWidth;
       requestAnimationFrame(() => sidebar.classList.remove('no-anim'));
     }
-    if (settled) history.replaceState(null, '', '#' + PROJECTS[real].slug);
+    if (settled) {
+      const slug = PROJECTS[real].slug;
+      try { history.replaceState(null, '', projectURL(slug)); }
+      catch (_) { history.replaceState(null, '', '#' + slug); }   // some browsers refuse this for files opened from disk
+    }
     document.title = PROJECTS[real].title + ' — Jack Comstock';
   }
 
@@ -896,7 +914,13 @@ function buildWork() {
   }
 
   // ----- Land on the project picked on the home page -----
-  const startSlug = location.hash.slice(1);
+  // from the address: /palma, palma.html, or a #palma at the end (old links, or files opened from disk)
+  const fromPath = location.pathname.split('/').pop().replace(/\.html$/, '');
+  const fromHash = location.hash.slice(1);
+  const known = (slug) => PROJECTS.some((p) => p.slug === slug);
+  const startSlug = known(fromHash) ? fromHash
+    : OLD_SLUGS[fromHash] ? OLD_SLUGS[fromHash]
+    : known(fromPath) ? fromPath : '';
   const startIndex = Math.max(0, PROJECTS.findIndex((p) => p.slug === startSlug));
   let userScrolled = false;
   ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach((evt) =>
@@ -911,7 +935,8 @@ function buildWork() {
 
   // Typing a project into the address bar (or Back / Forward) goes there
   window.addEventListener('hashchange', () => {
-    const i = PROJECTS.findIndex((p) => p.slug === location.hash.slice(1));
+    const h = location.hash.slice(1);
+    const i = PROJECTS.findIndex((p) => p.slug === (OLD_SLUGS[h] || h));
     if (i >= 0 && i !== current) SmoothScroll.to(sections[FIRST + i].offsetTop, true);
   });
 
@@ -1219,6 +1244,9 @@ const InfoPanel = (() => {
 })();
 
 /* ---------- Start ---------- */
+
+// On the live site, "Jack Comstock" links to jackcomstock.work/ rather than /index.html
+if (ON_SERVER) document.querySelectorAll('a[href="index.html"]').forEach((a) => a.setAttribute('href', './'));
 
 buildIndex();
 buildWork();
