@@ -697,7 +697,11 @@ function buildWork() {
     reveals.forEach((n, i) => {
       const top = rev[i][0] - y, bottom = top + rev[i][1];
       if (top < vh * 0.9 && bottom > 0) show(n, 'is-in', goingDown);
-      else if (top > vh) n.classList.remove('is-in');
+      // On phones, once something has appeared it stays. Safari's toolbar
+      // slides in when you change direction and covers the bottom of the
+      // screen, which made pictures there reset and replay (the page
+      // looked like it was jumping up and down).
+      else if (top > vh && !touchScreen) n.classList.remove('is-in');
     });
   }
 
@@ -806,7 +810,8 @@ function buildWork() {
   let ready = false;
   let lastY = window.scrollY, goingDown = true;
   function tick() {
-    const vh = window.innerHeight;
+    // phones: a steady screen height that ignores the toolbar sliding in and out
+    const vh = touchScreen ? sizedH : window.innerHeight;
     const y = window.scrollY;
     // nothing moved and nothing changed size: nothing to do this frame
     if (y === lastY && !dirty && current !== -1) { requestAnimationFrame(tick); return; }
