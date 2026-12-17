@@ -1,0 +1,2067 @@
+@font-face{
+  font-family:"Test Pitch";
+  src:url("fonts/test-pitch-light.woff2") format("woff2");
+  font-weight:300;
+  font-style:normal;
+  font-display:swap;
+}
+
+@font-face{
+  font-family:"Test Pitch";
+  src:url("fonts/test-pitch-regular.woff2") format("woff2");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+
+@font-face{
+  font-family:"Test Pitch";
+  src:url("fonts/test-pitch-medium.woff2") format("woff2");
+  font-weight:500;
+  font-style:normal;
+  font-display:swap;
+}
+
+@font-face{
+  font-family:"Test Pitch";
+  src:url("fonts/test-pitch-semibold.woff2") format("woff2");
+  font-weight:600;
+  font-style:normal;
+  font-display:swap;
+}
+
+@font-face{
+  font-family:"Test Pitch";
+  src:url("fonts/test-pitch-bold.woff2") format("woff2");
+  font-weight:700;
+  font-style:normal;
+  font-display:swap;
+}
+
+@font-face{
+  font-family:"Test Pitch Sans";
+  src:url("fonts/test-pitch-sans-light.woff2") format("woff2");
+  font-weight:300;
+  font-style:normal;
+  font-display:swap;
+}
+
+@font-face{
+  font-family:"Test Pitch Sans";
+  src:url("fonts/test-pitch-sans-regular.woff2") format("woff2");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+
+@font-face{
+  font-family:"Test Pitch Sans";
+  src:url("fonts/test-pitch-sans-medium.woff2") format("woff2");
+  font-weight:500;
+  font-style:normal;
+  font-display:swap;
+}
+
+@font-face{
+  font-family:"Test Pitch Sans";
+  src:url("fonts/test-pitch-sans-semibold.woff2") format("woff2");
+  font-weight:600;
+  font-style:normal;
+  font-display:swap;
+}
+
+@font-face{
+  font-family:"Test Pitch Sans";
+  src:url("fonts/test-pitch-sans-bold.woff2") format("woff2");
+  font-weight:700;
+  font-style:normal;
+  font-display:swap;
+}
+
+:root{
+  --u:min(1vw,14.4px);   /* the hero stops growing past 1440px wide */
+  --bg:#f5f5f5;
+  --ink:#000;
+  --mute:#505050;       /* gray labels */
+  --photo:#d9d9d9;      /* shows while the photo loads */
+  --p-bg:#1c1c1c;       /* posters section */
+  --p-ink:#f5f5f5;
+  /* the top bar's unit: 1vw up to 1440px wide (14.4px), the same size from there to 1920 (laptops),
+     then it grows again, gently, on big monitors (about 1.5x at 2560) */
+  --nu:max(min(1vw,14.4px),calc(14.4px + (100vw - 1920px) * .0125));
+  --nav-h:calc(var(--nu) * 4.25);
+  color-scheme:light;
+  box-sizing:border-box;
+}
+
+/* Dark mode: the page flips, and the posters section flips the other way so it still stands out */
+html.is-dark{
+  --bg:#1c1c1c;
+  --ink:#f5f5f5;
+  --mute:#a3a3a3;
+  --photo:#2e2e2e;
+  --p-bg:#e2e2e2;     /* light gray, so the white poster still stands out */
+  --p-ink:#1c1c1c;
+  color-scheme:dark;
+}
+
+html.theme-anim body,html.theme-anim .nav,html.theme-anim .posters{
+  transition:background-color .35s,color .35s;
+}
+
+*,*::before,*::after{
+  box-sizing:inherit;
+}
+
+[hidden]{
+  display:none !important;
+}
+
+body{
+  margin:0;
+  overflow-anchor:none;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Test Pitch","Courier New",Courier,monospace;
+}
+
+html.is-sans body{
+  font-family:"Test Pitch Sans","Test Pitch","Courier New",Courier,monospace;
+}
+
+a{
+  color:inherit;
+  text-decoration:none;
+}
+
+.nav{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  z-index:50;
+  height:var(--nav-h);
+  background:var(--bg);
+  border-bottom:1px solid var(--ink);
+  font-size:calc(var(--nu) * 1.1);
+  line-height:normal;
+  font-weight:500;
+}
+
+.nav a{
+  position:absolute;
+  top:calc(var(--nu) * 1.5);
+  white-space:nowrap;
+}
+
+/* Menu button: two thin lines, which turn into an X while the menu is open */
+.burger{
+  position:absolute;
+  right:calc(var(--nu) * 3);
+  top:50%;
+  width:max(16px,calc(var(--nu) * 1.1));   /* grows with the top bar on big monitors */
+  height:16px;
+  margin-top:-8px;
+  padding:0;
+  border:0;
+  background:none;
+  cursor:pointer;
+}
+
+/* an invisible 14px border around the button, so it's easier to click:
+   this makes the clickable area about 44px square, the size Apple recommends for anything you tap */
+.burger::before{
+  content:"";
+  position:absolute;
+  top:-14px;
+  right:-14px;
+  bottom:-14px;
+  left:-14px;
+}
+
+.burger span{
+  position:absolute;
+  left:0;
+  right:0;
+  top:50%;
+  height:1px;
+  background:var(--ink);
+  transition:transform .2s;
+}
+
+.burger span:nth-child(1){
+  transform:translateY(min(-3.5px,calc(var(--nu) * -.25)));
+}
+
+.burger span:nth-child(2){
+  transform:translateY(max(3.5px,calc(var(--nu) * .25)));
+}
+
+html.menu-open .burger span:nth-child(1){
+  transform:rotate(45deg);
+}
+
+html.menu-open .burger span:nth-child(2){
+  transform:rotate(-45deg);
+}
+
+.n-home{
+  display:none;
+}
+
+
+.n-pitch{
+  left:50%;
+  top:calc(var(--nu) * 1.25);
+  transform:translateX(-50%);
+}
+
+/* Serif and Sans sit at the right edges of the 10th and 11th of the 12 grid columns (text lined up to the right) */
+.n-serif{
+  left:auto;
+  right:calc(100% - 81.82vw);   /* right edge of column 10, measured from the left like the rest of the grid */
+}
+
+.n-serif,.n-sans{
+  cursor:pointer;
+}
+
+.n-font{
+  left:calc(var(--nu) * 1.75);
+}
+
+/* Light / dark switch: a solid circle and "Invert Color", in the columns after "Font by klim.co.nz" */
+.n-mode{
+  position:absolute;
+  left:19%;
+  top:calc(var(--nu) * 1.5);   /* same line as the other links */
+  display:flex;
+  align-items:center;
+  gap:.6em;
+  padding:0;
+  border:0;
+  font:inherit;
+  line-height:normal;
+  color:var(--ink);
+  background:none;
+  cursor:pointer;
+}
+
+.n-mode svg{
+  flex:none;
+  width:1em;
+  height:1em;
+  overflow:visible;
+}
+
+.n-mode .dot{
+  fill:currentColor;
+  stroke:currentColor;
+  stroke-width:1.2;
+  transition:fill .2s;
+}
+
+/* on hover only the outline is left */
+@media (hover:hover){   /* only on devices with a mouse: phones would otherwise keep the "hover" look after a tap */
+  .n-mode:hover .dot{
+    fill:transparent;
+  }
+}
+
+.n-mode:focus-visible .dot{
+  fill:transparent;
+}
+
+
+.n-sans{
+  left:auto;
+  right:calc(100% - 90.04vw);   /* right edge of column 11 */
+  font-weight:300;
+  color:var(--mute);
+}
+
+html.is-sans .n-serif{
+  font-weight:300;
+  color:var(--mute);
+}
+
+html.is-sans .n-sans{
+  font-weight:500;
+  color:var(--ink);
+}
+
+/* ---------- Menu ---------- */
+
+/* the page stays put while the menu is open; the gutter keeps it from shifting sideways */
+html{
+  scrollbar-gutter:stable;
+}
+
+html.menu-open{
+  overflow:hidden;
+}
+
+/* every section the menu jumps to lands just under the top bar */
+#sampler,#posters,#monotype,#languages,#colophon{
+  scroll-margin-top:var(--nav-h);
+}
+
+/* All links underline on hover */
+a:hover{
+  text-decoration:underline;
+  text-decoration-thickness:1px;
+  text-underline-offset:.15em;
+}
+
+.menu{
+  /* one unit: 1vw, but smaller on short windows so the whole menu fits */
+  --m:min(var(--nu),calc((100vh - var(--nav-h)) / 60));
+  position:fixed;
+  top:var(--nav-h);
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:49;
+  overflow:auto;
+  background:color-mix(in srgb,var(--bg) 95%,transparent);   /* the page shows through faintly */
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .2s,visibility .2s;
+}
+
+html.menu-open .menu{
+  opacity:1;
+  visibility:visible;
+}
+
+.menu ol,.menu ul{
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+
+.menu-title,.menu-klim{
+  position:absolute;
+  left:calc(var(--m) * 10);
+  margin:0;
+  font-size:calc(var(--m) * 2.75);
+  line-height:calc(var(--m) * 6.25);
+  font-weight:700;
+}
+
+.menu-title{
+  top:calc(var(--m) * 5.5);
+}
+
+.menu-klim{
+  top:calc(var(--m) * 50.75);
+}
+
+/* the sections, one row each */
+.menu-list{
+  position:absolute;
+  left:calc(var(--m) * 14);
+  top:calc(var(--m) * 12.5);
+  font-size:calc(var(--m) * 2.75);
+  line-height:calc(var(--m) * 6.25);
+}
+
+.menu-list a{
+  color:var(--mute);
+}
+
+.menu-list span{
+  display:inline-block;
+  width:calc(var(--m) * 5.25);   /* the numbers sit in their own column */
+}
+
+/* the section you are on is black */
+.menu-list a.on,.menu-list a:hover{
+  color:var(--ink);
+}
+
+/* links on the right, lined up with the rows on the left; row 4 is left empty */
+.menu-side{
+  position:absolute;
+  left:calc(var(--m) * 67);
+  top:calc(var(--m) * 12.5);
+  font-size:calc(var(--m) * 1.4);
+  line-height:calc(var(--m) * 6.25);
+  font-weight:500;
+}
+
+/* Try Free skips a row, so it lines up with row 5 */
+.menu-try{
+  margin-top:calc(var(--m) * 6.25);
+}
+
+/* phones only: Serif and Sans, since they aren't in the top bar there */
+.menu-type{
+  display:none;
+}
+
+html:not(.is-sans) .m-sans,html.is-sans .m-serif{
+  color:var(--mute);
+  font-weight:300;
+}
+
+.page{
+  position:relative;
+  height:calc(var(--u)*154.75);
+  overflow:hidden;
+}
+
+.pitch{
+  position:absolute;
+  left:0;
+  top:0;
+  right:0;
+  height:100%;
+  z-index:2;
+  pointer-events:none;
+}
+
+.tagline{
+  position:absolute;
+  left:50%;
+  top:0;
+  margin:0;
+  z-index:3;
+  white-space:nowrap;
+  font-size:calc(var(--u)*4.4);
+  line-height:1;
+  font-weight:400;
+  will-change:transform;
+  pointer-events:auto;
+}
+
+.dots{
+  position:absolute;
+  left:0;
+  right:0;
+  top:0;
+  height:calc(var(--u) * 2);   /* twice the dot size, so the dots' soft edges never get clipped at the top or bottom */
+  z-index:2;
+  background-repeat:repeat-x;
+  background-position:center;
+  will-change:transform;
+}
+
+.cells{
+  position:absolute;
+  left:calc(50% - var(--u)*50);
+  right:calc(50% - var(--u)*50);
+  top:0;
+  z-index:2;
+  will-change:transform;
+}
+
+.vl{
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:1px;
+  background:var(--ink);
+  transform-origin:center top;
+  transform:scaleY(0);
+}
+
+.fly{
+  position:absolute;
+  left:0;
+  top:0;
+  width:0;
+  height:0;
+  z-index:3;
+  will-change:transform;
+  visibility:hidden;
+}
+
+.ready .fly{
+  visibility:visible;
+}
+
+.fly span{
+  position:absolute;
+  left:0;
+  top:0;
+  transform:translate(-50%,-50%);
+  white-space:nowrap;
+  font-size:calc(var(--u)*23.5);
+  font-weight:300;
+  line-height:1;
+  text-rendering:geometricPrecision;
+}
+
+.content{
+  position:absolute;
+  left:calc(50% - var(--u)*50);
+  right:calc(50% - var(--u)*50);
+  top:calc(var(--u)*32);
+  z-index:1;
+  font-size:calc(var(--u)*1.4);
+  line-height:1.4;
+  font-weight:500;
+  will-change:transform;
+}
+
+.cols{
+  display:grid;
+  grid-template-columns:calc(var(--u)*47.25) calc(var(--u)*30.75);
+  column-gap:calc(var(--u)*2);
+  grid-template-rows:calc(var(--u)*11.75) calc(var(--u)*11.75) auto;
+  padding-left:calc(var(--u)*10);
+}
+
+.lede{
+  grid-column:1;
+  grid-row:1;
+  align-self:start;
+  margin:0;
+  padding-top:calc(var(--u)*1.25);
+  max-width:calc(var(--u)*46);
+  font-size:calc(var(--u)*2.8);
+  line-height:1.2;
+  font-weight:700;
+}
+
+.spec{
+  border-top:1px solid var(--ink);
+  padding-top:calc(var(--u)*1.25);
+}
+
+.spec .r{
+  display:grid;
+  grid-template-columns:calc(var(--u)*16.25) 1fr;
+  margin-bottom:calc(var(--u)*.75);
+}
+
+.spec .l{
+  color:var(--mute);
+  text-transform:uppercase;
+}
+
+.spec .v span{
+  display:block;
+}
+
+.right1{
+  grid-column:2;
+  grid-row:1;
+}
+
+.right2{
+  grid-column:2;
+  grid-row:2;
+}
+
+.right3{
+  grid-column:2;
+  grid-row:3;
+}
+
+.left3{
+  grid-column:1;
+  grid-row:3;
+}
+
+.about{
+  position:absolute;
+  left:calc(50% - var(--u)*40);
+  top:calc(var(--u)*128.75);
+  width:calc(var(--u)*80);
+  margin:0;
+  z-index:1;
+  font-size:calc(var(--u)*2.2);
+  line-height:1.167;
+}
+
+.about .ch,.foot-cols .ch{
+  visibility:hidden;   /* hidden, not removed, so the text never shifts while it types */
+}
+
+.about .ch.on,.foot-cols .ch.on{
+  visibility:visible;
+}
+
+.photo{
+  margin:0;
+  height:64.5vw;
+  overflow:hidden;
+  background:var(--photo);
+}
+
+.photo img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.tester{
+  position:relative;
+}
+
+.tester-stage{
+  position:sticky;
+  top:0;
+  min-height:max(100vh,50vw);
+  min-height:max(100svh,50vw);   /* phones: the height you can actually see, with the browser bars showing */
+  padding-top:var(--nav-h);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+
+.tools{
+  position:relative;
+  z-index:5;
+  display:grid;
+  grid-template-columns:repeat(3,31vw);
+  column-gap:2vw;
+  padding:0 1.5vw;
+  height:2.5vw;
+  margin-bottom:2vw;   /* same gap as between the typing controls and the typing box */
+  font-size:1.1vw;
+  line-height:1;
+}
+
+.select,.visit,.weights .w-cur{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  height:2.5vw;
+  padding:0 .75vw;
+  border:1px solid var(--ink);
+  font:inherit;
+  color:var(--ink);
+  background:var(--bg);
+  cursor:pointer;
+}
+
+.tools > *{
+  width:14.5vw;
+}
+
+.ic{
+  width:.75vw;
+  height:.5vw;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.3;
+  flex:none;
+}
+
+.visit .ic{
+  width:.5vw;
+  height:.75vw;
+}
+
+.weights{
+  position:relative;
+}
+
+.weights.open .w-cur{
+  background:var(--ink);
+  color:var(--bg);
+}
+
+.weights ul{
+  position:absolute;
+  left:0;
+  right:0;
+  top:100%;
+  margin:0;
+  padding:0;
+  list-style:none;
+  background:var(--bg);
+  border:1px solid var(--ink);
+  border-top:0;
+}
+
+.weights li button{
+  display:block;
+  width:100%;
+  height:2vw;
+  padding:0 .75vw;
+  border:0;
+  text-align:left;
+  font:inherit;
+  color:var(--ink);
+  background:var(--bg);
+  cursor:pointer;
+}
+
+.weights li button:hover{
+  background:var(--ink);
+  color:var(--bg);
+}
+
+.cells3{
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(3,31vw);
+  column-gap:2vw;
+  padding:0 1.5vw;
+  --w:300;
+}
+
+.cells3::before,.cells3::after{
+  content:"";
+  position:absolute;
+  left:1.5vw;
+  right:1.5vw;
+  height:1px;
+  background:var(--ink);
+  pointer-events:none;
+}
+
+.cells3::before{
+  top:0;
+}
+
+.cells3::after{
+  bottom:0;
+}
+
+.cell{
+  height:38.75vw;
+  border:1px solid var(--ink);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+
+.g{
+  font-size:35vw;
+  line-height:1;
+  font-weight:var(--w);
+}
+
+.type{
+  position:relative;
+  padding:3.75vw 1.5vw 3vw;   /* same side margins as the letter boxes above, so both line up with the page edges */
+  font-size:1.1vw;
+  line-height:1;
+  --size:64;
+  --lead:1.2;
+  --space:0;
+  --w:500;
+  --ctl:2vw;     /* height of the controls */
+  --gap:.75vw;   /* 11px at 1440: the space either side of each slider line */
+}
+
+/* the controls and the box are 97vw wide, the same as the three letter boxes above (3 × 31vw + 2 gaps of 2vw),
+   so their right edges line up too, even when the browser shows a scrollbar */
+.type-ctrls,.type-box{
+  width:97vw;
+}
+
+.type-ctrls{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  column-gap:2vw;
+  row-gap:1.5vw;
+  margin-bottom:2vw;
+}
+
+.tsel{
+  position:relative;
+  z-index:5;
+  grid-column:1 / 3;
+}
+
+.tsel-btn,.tsel-list button{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  height:var(--ctl);
+  padding:0 .75vw;
+  border:1px solid var(--ink);
+  font:inherit;
+  text-align:left;
+  color:var(--ink);
+  background:var(--bg);
+  cursor:pointer;
+}
+
+.tsel.open .tsel-btn{
+  background:var(--ink);
+  color:var(--bg);
+}
+
+.tsel.open .tsel-btn .ic{
+  transform:rotate(180deg);
+}
+
+.tsel-list{
+  position:absolute;
+  left:0;
+  right:0;
+  top:100%;
+  margin:0;
+  padding:0;
+  list-style:none;
+  border:1px solid var(--ink);
+  border-top:0;
+  background:var(--bg);
+}
+
+.tsel-list button{
+  border:0;   /* no lines between the weights, like the menu in the letter tester */
+}
+
+.tsel-list button:hover{
+  background:var(--ink);
+  color:var(--bg);
+}
+
+.align{
+  grid-column:3;
+  justify-self:start;
+  display:flex;
+  height:var(--ctl);
+  border:1px solid var(--ink);
+}
+
+.align button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:var(--ctl);
+  height:100%;
+  padding:0;
+  border:0;
+  color:var(--ink);
+  background:var(--bg);
+  cursor:pointer;
+}
+
+.align button.on{
+  color:var(--bg);
+  background:var(--ink);
+}
+
+.align svg{
+  width:1.25vw;
+  height:1.4vw;
+  stroke:currentColor;
+  stroke-width:1.2;
+  fill:none;
+}
+
+.slider{
+  display:flex;
+  align-items:center;
+  gap:var(--gap);
+  height:var(--ctl);
+  padding:0 .75vw;
+  border:1px solid var(--ink);
+  cursor:pointer;
+}
+
+.s-size{
+  grid-column:4 / 7;
+}
+
+.s-lead{
+  grid-column:7 / 10;
+}
+
+.s-space{
+  grid-column:10 / 13;
+}
+
+.slider .num{
+  flex:none;
+  width:3ch;
+  margin:0;
+  padding:0;
+  border:0;
+  outline:none;
+  font:inherit;
+  text-align:right;
+  color:var(--ink);
+  background:transparent;
+  cursor:text;
+}
+
+.slider .num:focus{
+  text-decoration:underline;
+}
+
+.slider input[type=range]{
+  flex:1;
+  min-width:0;
+  height:var(--ctl);
+  margin:0;
+  background:transparent;
+  -webkit-appearance:none;
+  appearance:none;
+  cursor:pointer;
+}
+
+.slider input::-webkit-slider-runnable-track{
+  height:1px;
+  background:var(--ink);
+}
+
+.slider input::-moz-range-track{
+  height:1px;
+  background:var(--ink);
+}
+
+.slider input::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:.75vw;
+  height:.75vw;
+  margin-top:-.375vw;
+  border:0;
+  border-radius:50%;
+  background:var(--ink);
+}
+
+.slider input::-moz-range-thumb{
+  width:.75vw;
+  height:.75vw;
+  border:0;
+  border-radius:50%;
+  background:var(--ink);
+}
+
+.type-box{
+  position:relative;
+  min-height:37.5vw;
+  padding:3vw 0;
+  display:flex;
+  align-items:center;
+  border:1px solid var(--ink);
+  overflow:hidden;
+  cursor:text;
+}
+
+.type-text{
+  width:78vw;
+  margin-left:8vw;
+  font-size:calc(var(--size) / 14.4 * 1vw);
+  line-height:var(--lead);
+  letter-spacing:calc(var(--space) / 1000 * 1em);
+  padding:max(0px, calc((1 - var(--lead)) * .5em)) 0;   /* very tight leading: keeps the top and bottom lines from being cut off */
+  font-weight:var(--w);
+  color:var(--ink);
+  text-align:var(--align,left);
+  white-space:pre-wrap;
+  word-break:break-word;
+  outline:none;
+  caret-color:var(--ink);
+}
+
+.posters{
+  position:relative;
+  height:223vw;
+  margin-top:10vw;
+  overflow:clip;   /* clip, not hidden, so the text inside can still stick to the window */
+  color:var(--p-ink);
+  background:var(--p-bg);
+}
+
+/* Each quote sits in a tall track. The browser holds it 35% down the window while you scroll (position:sticky),
+   so it moves exactly with the page, and it stops at the bottom of the track, where the poster slides over it.
+   The track's height is set in script.js. */
+.drift-track{
+  position:absolute;
+  z-index:1;
+}
+
+.drift{
+  position:sticky;
+  top:35vh;
+  margin:0;
+  font-size:2.2vw;
+  line-height:1.2;
+  font-weight:400;
+}
+
+.d1{
+  left:10vw;
+  top:11.25vw;
+}
+
+.d2{
+  left:51vw;
+  top:94vw;
+}
+
+.d3{
+  left:10vw;
+  top:164.75vw;
+}
+
+.poster{
+  position:absolute;
+  z-index:2;
+  width:39vw;
+  height:58.5vw;
+  overflow:hidden;
+}
+
+.poster img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.p-context{
+  left:42.75vw;
+  top:23.5vw;
+}
+
+.p-ephemeral{
+  left:1.75vw;
+  top:94.5vw;
+}
+
+.p-alive{
+  left:59.25vw;
+  top:141.75vw;
+}
+
+.corners{
+  margin-top:13.25vw;
+}
+
+.corners-title{
+  display:flex;
+  align-items:center;
+  height:11.75vw;
+  margin:0;
+  padding-left:14vw;
+  border-top:1px solid var(--ink);
+  border-bottom:1px solid var(--ink);
+  font-size:4.4vw;
+  line-height:1;
+  font-weight:400;
+}
+
+.corners-frame{
+  position:relative;
+  height:57.75vw;
+  overflow:hidden;
+}
+
+.corners-lines{
+  display:block;
+  width:208.5vw;
+  height:57.75vw;
+  fill:none;
+  stroke:var(--ink);
+  stroke-width:1.5;
+  stroke-linejoin:miter;
+  will-change:transform;
+}
+
+.mono{
+  position:relative;
+  min-height:99.75vw;
+  padding:32vw 0 8vw 42.75vw;
+  border-top:1px solid var(--ink);
+}
+
+.mono::before{
+  content:"";
+  position:absolute;
+  left:34.5vw;
+  top:0;
+  bottom:0;
+  width:1px;
+  background:var(--ink);
+}
+
+.mono-title{
+  position:absolute;
+  left:18.25vw;
+  right:0;
+  top:19.75vw;
+  margin:0;
+  padding-bottom:1.25vw;
+  border-bottom:1px solid var(--ink);
+  font-size:2.2vw;
+  line-height:1;
+  font-weight:400;
+}
+
+.mono-glyphs{
+  position:absolute;
+  left:18.25vw;
+  top:28.5vw;
+  display:flex;
+  flex-direction:column;
+  gap:9vw;
+  font-size:8.9vw;
+  line-height:1;
+}
+
+.mono-text{
+  width:39.5vw;
+  font-size:1.1vw;
+  line-height:1.2;
+}
+
+.mono-text p{
+  margin:0 0 1.2em;
+}
+
+.mono-text a{
+  color:inherit;
+  text-decoration:underline;
+  text-underline-offset:.15em;
+}
+
+/* ---------- Pitch is more than a font: rows of photos that run off both edges ---------- */
+
+.meanings{
+  position:relative;
+  height:195.15vw;
+  margin-top:16.65vw;
+  overflow:hidden;
+  color:var(--p-ink);
+  background:var(--p-bg);
+}
+
+.m-row{
+  position:absolute;
+  left:0;
+  right:0;
+  height:16vw;
+}
+
+.m-row1{ top:14.85vw; }
+.m-row2{ top:50.35vw; }
+.m-row3{ top:85.7vw; }
+.m-row4{ top:121.2vw; }
+.m-row5{ top:156.9vw; }
+
+/* columns 24.65vw apart, the first full one at 18.2vw; --col counts from there (can be negative) */
+.m-item{
+  position:absolute;
+  top:0;
+  left:calc(18.2vw + var(--col) * 24.65vw);
+  width:14.3vw;
+  margin:0;
+}
+
+.m-frame{
+  width:14.3vw;
+  height:14.3vw;
+  overflow:hidden;
+}
+
+.m-frame img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.m-row1 img{ object-position:50% 50%; }
+.m-row2 img{ object-position:35% 0; }
+.m-row3 img{ object-position:18% 39%; }
+.m-row4 img{ object-position:75% 0; }
+.m-row5 img{ object-position:42% 39%; }
+
+.m-item figcaption{
+  margin-top:.95vw;
+  font-size:1.1vw;
+  line-height:1;
+  color:color-mix(in srgb,currentColor 35%,transparent);
+  white-space:nowrap;
+}
+
+/* The photos fill in one at a time as you scroll, in reading order: row 1 left to right, then row 2, and so on.
+   script.js adds .on to each photo when the scroll reaches its step. No animation on the photo itself. */
+.meanings.m-anim .m-item{
+  visibility:hidden;
+}
+
+.meanings.m-anim .m-item.on{
+  visibility:visible;
+}
+
+/* these two only show on phones, where the Sales Pitch row gets its own line */
+.m-phone{
+  display:none;
+}
+
+.m-intro{
+  position:absolute;
+  left:18.2vw;
+  top:14.6vw;
+  width:39.5vw;
+}
+
+.m-intro h2{
+  margin:0;
+  font-size:2.2vw;
+  line-height:1.2;
+  font-weight:400;
+}
+
+.m-intro p{
+  margin:2.9vw 0 0;
+  font-size:1.4vw;
+  line-height:1.2;
+}
+
+/* ---------- 267 Supported Languages ---------- */
+
+.langs{
+  --row:11.5vw;                 /* height of one row of languages */
+  --step:calc(var(--row) / 9);  /* each tick moves everything down by this much: 9 ticks = one row */
+  margin-top:14vw;
+  border-bottom:1px solid var(--ink);
+}
+
+.langs-title{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:11.5vw;
+  margin:0;
+  border-top:1px solid var(--ink);
+  border-bottom:1px solid var(--ink);
+  font-size:4.4vw;
+  line-height:1;
+  font-weight:400;
+}
+
+/* ten rows on show; the list moves down through them */
+.langs-board{
+  position:relative;
+  height:calc(var(--row) * 11);
+  overflow:hidden;
+}
+
+.langs-track{
+  position:absolute;
+  left:0;
+  right:0;
+  top:0;
+}
+
+.lang-row{
+  position:absolute;
+  left:0;
+  right:0;
+  height:var(--row);
+}
+
+/* three groups of four columns on the 12-column grid; each name is centred in its group */
+.lang{
+  position:absolute;
+  top:50%;
+  width:18vw;
+  transform:translate(-50%,-50%);
+  font-size:1.9vw;
+  line-height:1.2;
+  text-align:center;
+}
+
+.lang:nth-child(1){
+  left:18vw;
+}
+
+.lang:nth-child(2){
+  left:49.85vw;
+}
+
+.lang:nth-child(3){
+  left:81.75vw;
+}
+
+/* the dotted lines between the groups: three dots per row, stepping down with the names */
+.dotline{
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:6px;
+  margin-left:-3px;
+  background-image:radial-gradient(circle,var(--ink) 1.4px,transparent 1.9px);
+  background-size:6px calc(var(--row) / 3);
+  background-repeat:repeat-y;
+  background-position:0 var(--dots,0px);
+}
+
+.dotline:nth-child(1){
+  left:2.1vw;
+}
+
+.dotline:nth-child(2){
+  left:33.9vw;
+}
+
+.dotline:nth-child(3){
+  left:65.8vw;
+}
+
+.dotline:nth-child(4){
+  left:97.7vw;
+}
+
+/* ---------- Letter grid: letters change, black boxes move ---------- */
+
+.glyphs{
+  /* the size of one box: as in the design at 1440, but smaller when needed so the whole grid fits on screen.
+     The * .9 scales the whole grid down 10%, for more room above and below it. */
+  --cell:calc(min(7.85vw,calc((100vh - var(--nav-h) - 12vh) / 7.82)) * .9);
+  display:flex;
+  align-items:center;
+  justify-content:space-evenly;   /* the space at each side matches the space between the two sets */
+  padding:300px 0;                 /* the room above and below the grid */
+}
+
+.glyph-set{
+  display:grid;
+  grid-template-columns:repeat(3,var(--cell));
+  grid-auto-rows:var(--cell);
+  column-gap:calc(var(--cell) * 1.096);
+  row-gap:calc(var(--cell) * 1.274);
+}
+
+.lg{
+  position:relative;
+  z-index:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:calc(var(--cell) * 1.134);
+  line-height:1;
+  color:var(--ink);
+  --drop:0px;
+}
+
+/* the black box: square, but it grows downward to fit letters that hang below the line */
+.lg::before{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:0;
+  bottom:calc(var(--drop) * -1);
+  z-index:-1;
+  background:var(--ink);
+  opacity:0;
+}
+
+.lg.on{
+  color:var(--bg);
+}
+
+.lg.on::before{
+  opacity:1;
+}
+
+/* ---------- Footer ---------- */
+
+.foot{
+  padding:15.5vw 10vw 5.35vw;   /* 125px less at the top than before, so everything sits higher */
+  color:var(--p-ink);
+  background:var(--p-bg);
+}
+
+.try-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:19.85vw;
+  height:4.15vw;
+  margin:0 auto;
+  border:1px solid currentColor;
+  font-size:2.2vw;
+  line-height:1;
+  color:inherit;
+  text-decoration:none;
+  transition:background-color .2s,color .2s;
+}
+
+.try-btn:hover{
+  color:var(--p-bg);
+  background:var(--p-ink);
+}
+
+/* The credits start above PITCH and slide down behind it as you scroll, coming to rest below it.
+   They sit at the end (below PITCH) in the page; position:sticky with a bottom holds them up on screen
+   until the page catches up, so they move exactly with the scroll. */
+.foot-track{
+  position:relative;
+  margin-top:4.75vw;   /* gap under the Try Pitch Now button (150px less than before at 1440) */
+}
+
+/* the space the credits start in: their own height plus the old gap above PITCH (set in script.js) */
+.foot-room{
+  height:var(--room,0px);
+}
+
+.foot-cols{
+  position:sticky;
+  bottom:12.75vw;   /* about the space under the credits once they reach the end */
+  z-index:1;
+  display:grid;
+  grid-template-columns:30.85vw 22.55vw 22.55vw;
+  column-gap:2.1vw;
+  margin-top:6vw;   /* gap under PITCH at the end */
+}
+
+.foot-cols h3{
+  margin:0;
+  padding-bottom:.75vw;
+  border-bottom:1px solid currentColor;
+  font-size:2.2vw;
+  line-height:1.2;
+  font-weight:400;
+}
+
+.foot-cols p{
+  margin:1.25vw 0 0;
+  font-size:1.1vw;
+  line-height:1.2;
+}
+
+.foot-cols a,.foot-bar a{
+  color:inherit;
+}
+
+.foot-word{
+  position:relative;
+  z-index:2;   /* PITCH sits in front of the credits as they pass behind it */
+  display:flex;
+  justify-content:space-between;
+  margin:0 0 0 .35vw;
+  font-size:14.4vw;
+  line-height:1;
+}
+
+.foot-bar{
+  display:flex;
+  justify-content:space-between;
+  margin-top:7.5vw;
+  font-size:1.1vw;
+}
+
+.foot-bar a{
+  text-decoration:none;
+}
+
+.listview{
+  padding:0 1.5vw;
+}
+
+.lrow{
+  display:grid;
+  grid-template-columns:14.5vw 1fr;
+  align-items:center;
+  height:7.5vw;
+  border-top:1px solid var(--ink);
+}
+
+.lrow:last-child{
+  border-bottom:1px solid var(--ink);
+}
+
+.lname{
+  font-size:1.1vw;
+  text-transform:uppercase;
+  opacity:.62;
+  padding-left:.75vw;
+}
+
+.lsample{
+  font-size:4.1vw;
+  line-height:1.2;
+  font-weight:var(--w);
+  white-space:nowrap;
+  overflow:hidden;
+}
+
+.tester.is-list .weights{
+  visibility:hidden;
+}
+
+
+
+
+/* ---------- Tablet: 1024px and narrower ---------- */
+
+@media (max-width:1024px){
+  :root{
+    --nav-h:6vw;
+  }
+
+  .nav{
+    font-size:1.4vw;
+  }
+
+  .content{
+    font-size:calc(var(--u)*1.6);
+  }
+
+  .nav a{
+    top:50%;
+    transform:translateY(-50%);
+  }
+
+
+  .n-font{
+    left:2.5vw;
+  }
+
+  .n-mode{
+    left:21%;
+    top:50%;
+    transform:translateY(-50%);
+  }
+
+  .n-pitch{
+    top:50%;
+    transform:translate(-50%,-50%);
+  }
+
+  /* letter tester: the three letters stack on top of each other, sized so all three fit on screen */
+  .tester-stage{
+    --ch:min(42vw,calc((100vh - var(--nav-h) - 3vw - 2vw - 12vw) / 3));
+    --ch:min(42vw,calc((100svh - var(--nav-h) - 3vw - 2vw - 12vw) / 3));
+  }
+
+  .tools{
+    height:3vw;
+    margin-bottom:2vw;
+    font-size:1.4vw;
+  }
+
+  .cells3{
+    grid-template-columns:1fr;
+  }
+
+  .cells3::before,.cells3::after{
+    display:none;
+  }
+
+  .cell{
+    height:var(--ch);
+  }
+
+  .cell + .cell{
+    margin-top:-1px;
+  }
+
+  .g{
+    font-size:calc(var(--ch) * .9);
+  }
+
+  .select,.visit,.weights .w-cur,.weights li button{
+    height:3vw;
+    padding:0 1vw;
+  }
+
+  .tools > *{
+    width:20vw;
+  }
+
+  /* Visit Font sits at the far right, lined up with the right edge of the letter boxes */
+  .tools{
+    grid-template-columns:repeat(3,1fr);   /* same width as the stacked boxes below */
+  }
+
+  .tools .visit{
+    grid-column:3;
+    justify-self:end;
+  }
+
+  .ic{
+    width:1vw;
+    height:.7vw;
+  }
+
+  .visit .ic{
+    width:.7vw;
+    height:1vw;
+  }
+
+  .type{
+    font-size:1.4vw;
+    --ctl:3vw;
+    --gap:1.1vw;
+  }
+
+  .tsel{
+    grid-column:1 / 4;
+  }
+
+  .align{
+    grid-column:5 / 9;   /* starts at the left edge of the Leading box below */
+  }
+
+  .s-size{
+    grid-column:1 / 5;
+  }
+
+  .s-lead{
+    grid-column:5 / 9;
+  }
+
+  .s-space{
+    grid-column:9 / 13;
+  }
+
+  .align svg{
+    width:1.6vw;
+    height:1.8vw;
+  }
+
+  .slider input::-webkit-slider-thumb{
+    width:1vw;
+    height:1vw;
+    margin-top:-.5vw;
+  }
+
+  .slider input::-moz-range-thumb{
+    width:1vw;
+    height:1vw;
+  }
+
+  .mono{
+    padding-left:41vw;
+  }
+
+  .mono-text{
+    width:52vw;
+    font-size:1.4vw;
+  }
+
+}
+
+/* ---------- Phone: 640px and narrower ---------- */
+/* Sizes use max(), so small phones (390px and so on) never drop below a readable size */
+
+@media (max-width:640px){
+  :root{
+    --nav-h:max(9vw,48px);
+    --row:max(11vw,52px);
+  }
+
+  .nav{
+    font-size:max(2.2vw,14px);
+  }
+
+  /* top bar: Pitch on the left, menu button on the right; the other links live in the menu */
+  .n-font,.n-serif,.n-sans{
+    display:none;
+  }
+
+  /* phones: the circle sits beside the menu button */
+  .n-mode{
+    left:auto;
+    right:calc(max(3vw,16px) + 40px);
+    top:50%;
+    transform:translateY(-50%);
+  }
+
+  .n-mode svg{
+    width:18px;
+    height:18px;
+  }
+
+  .n-mode-label{
+    display:none;   /* phones: just the circle, next to the menu button */
+  }
+
+  .n-pitch{
+    left:max(3vw,16px);
+    transform:translateY(-50%);
+  }
+
+  .burger{
+    right:max(3vw,16px);
+    width:22px;
+  }
+
+  .burger span:nth-child(1){
+    transform:translateY(-4px);
+  }
+
+  .burger span:nth-child(2){
+    transform:translateY(4px);
+  }
+
+  .burger span{
+    height:1.5px;
+  }
+
+  /* phones: the menu stacks: the sections, then Sans and Serif, then the smaller links, then klim.co.nz */
+  .menu{
+    padding:22px 20px 40px;
+  }
+
+  .menu-title,.menu-list,.menu-type,.menu-side,.menu-klim{
+    position:static;
+  }
+
+  .menu-title,.menu-klim{
+    display:block;
+    font-size:max(5.5vw,21px);
+    line-height:44px;
+  }
+
+  .menu-list,.menu-type{
+    font-size:max(5.25vw,20px);
+    line-height:44px;
+  }
+
+  .menu-list span{
+    width:2.5em;   /* the numbers sit in their own column */
+  }
+
+  .menu .menu-type{
+    display:block;
+    margin-top:12px;
+  }
+
+  .menu-type a{
+    color:var(--ink);
+  }
+
+  .menu .menu-side{
+    margin-top:60px;
+    font-size:max(3.5vw,14px);
+    line-height:44px;
+  }
+
+  .menu-try{
+    display:none;   /* the footer's Try Pitch Now button covers this on phones */
+  }
+
+  .menu-klim{
+    margin-top:60px;
+  }
+
+  /* hero: more room between everything; the script also spreads the dotted lines to fit */
+  .page{
+    overflow-x:clip;
+    overflow-y:visible;
+  }
+
+  .tagline{
+    font-size:max(calc(var(--u)*4.4),28px);
+  }
+
+  .content{
+    font-size:max(calc(var(--u)*1.9),12px);
+    line-height:1.5;
+  }
+
+  .cols{
+    grid-template-columns:1fr;
+    grid-template-rows:auto;
+    row-gap:max(calc(var(--u)*5),22px);
+    padding:0 max(calc(var(--u)*6),16px);
+  }
+
+  .lede{
+    grid-column:1;
+    grid-row:auto;
+    max-width:none;
+    padding-top:0;
+    font-size:max(calc(var(--u)*3.2),20px);
+  }
+
+  .right1,.right2,.left3,.right3{
+    grid-column:1;
+    grid-row:auto;
+  }
+
+  .spec{
+    padding-top:max(calc(var(--u)*2),10px);
+  }
+
+  .spec .r{
+    grid-template-columns:9em 1fr;
+    margin-bottom:max(calc(var(--u)*1.25),6px);
+  }
+
+  .about{
+    left:max(calc(50% - var(--u)*44),16px);
+    right:max(calc(50% - var(--u)*44),16px);
+    width:auto;
+    font-size:max(calc(var(--u)*2.5),16px);
+  }
+
+  /* letter tester: the three letters stack, and the section starts right under the photo */
+  .tester{
+    margin-top:calc(var(--nav-h) * -1);   /* the top-bar space overlaps the photo, so the buttons sit just under it */
+  }
+
+  .tester-stage{
+    justify-content:center;   /* the buttons and letters sit in the middle, so the space above and below is even */
+    padding-top:var(--nav-h);
+    --ch:min(42vw,calc((100vh - var(--nav-h) - max(4.5vw,30px) - 16vw) / 3));
+    --ch:min(42vw,calc((100svh - var(--nav-h) - max(4.5vw,30px) - 16vw) / 3));   /* the height you can see, with the browser bars showing */
+  }
+
+  .tools{
+    height:max(4.5vw,30px);
+    margin-bottom:max(3vw,12px);
+    padding:0 3vw;
+    grid-template-columns:1fr 1fr;
+    column-gap:3vw;
+    font-size:max(2.2vw,13px);
+  }
+
+  .select,.visit,.weights .w-cur,.weights li button{
+    height:max(4.5vw,30px);
+    padding:0 max(1.5vw,10px);
+  }
+
+  .tools > *{
+    width:100%;
+  }
+
+  .tools .visit{
+    grid-column:auto;
+  }
+
+  .ic{
+    width:9px;
+    height:6px;
+  }
+
+  .visit .ic{
+    width:6px;
+    height:9px;
+  }
+
+  .cells3{
+    padding:0 3vw;
+  }
+
+  /* typing section */
+  .type-ctrls,.type-box{
+    width:auto;
+  }
+
+  .type{
+    padding:5vw 3vw;
+    font-size:max(2.2vw,13px);
+    --ctl:max(5vw,32px);
+    --gap:max(1.75vw,11px);
+  }
+
+  .type-ctrls{
+    grid-template-columns:repeat(4,1fr);
+    column-gap:3vw;
+    row-gap:max(2.5vw,10px);
+    margin-bottom:max(3vw,12px);
+  }
+
+  .tsel-btn,.tsel-list button,.slider{
+    padding:0 max(1.5vw,10px);
+  }
+
+  .tsel{
+    grid-column:1 / 3;
+  }
+
+  .align{
+    grid-column:3 / 5;
+  }
+
+  .s-size,.s-lead,.s-space{
+    grid-column:1 / 5;
+  }
+
+  .align svg{
+    width:16px;
+    height:18px;
+  }
+
+  .slider input::-webkit-slider-thumb{
+    width:11px;
+    height:11px;
+    margin-top:-5.5px;
+  }
+
+  .slider input::-moz-range-thumb{
+    width:11px;
+    height:11px;
+  }
+
+  .type-box{
+    min-height:60vw;
+    padding:6vw 0;
+  }
+
+  .type-text{
+    width:auto;
+    margin:0 6vw;
+    font-size:max(calc(var(--size) / 14.4 * 1vw), calc(var(--size) * .5px));
+  }
+
+  /* posters: same layout, text kept readable */
+  .drift{
+    font-size:max(2.2vw,13px);
+  }
+
+  .corners-title{
+    height:max(11.75vw,64px);
+    padding-left:5vw;
+    font-size:max(4.4vw,22px);
+  }
+
+  .mono{
+    min-height:0;
+    padding:8vw 5vw 12vw;
+  }
+
+  .mono::before{
+    display:none;
+  }
+
+  .mono-title{
+    position:static;
+    padding-bottom:3vw;
+    font-size:max(2.2vw,18px);
+  }
+
+  .mono-glyphs{
+    position:static;
+    flex-direction:row;
+    justify-content:space-between;
+    gap:0;
+    margin:6vw 0;
+    font-size:max(8.9vw,56px);
+  }
+
+  .mono-text{
+    width:auto;
+    font-size:max(1.4vw,14px);
+    line-height:1.4;
+  }
+
+  /* photo grid, languages, letters and footer */
+  .m-item figcaption{
+    font-size:max(1.1vw,10px);
+  }
+
+  .m-intro h2{
+    font-size:max(2.2vw,14px);
+  }
+
+  .m-intro p{
+    font-size:max(1.4vw,11px);
+  }
+
+  /* phones: the intro sits on its own, and the Sales Pitch row moves down under it */
+  .m-phone{
+    display:block;
+  }
+
+  .meanings{
+    height:237vw;
+  }
+
+  .m-row1{ top:57vw; }
+  .m-row2{ top:92.5vw; }
+  .m-row3{ top:128vw; }
+  .m-row4{ top:163.5vw; }
+  .m-row5{ top:199vw; }
+
+  /* each caption breaks onto two lines, "Baseball" over "Pitch" */
+  .m-item figcaption{
+    width:min-content;
+    white-space:normal;
+    line-height:1.2;
+  }
+
+  .m-intro{
+    width:63.6vw;   /* from the left of the first full photo to the right of the third */
+  }
+
+  .m-intro p{
+    margin-top:2vw;
+  }
+
+  .langs{
+    --row:max(11.5vw,52px);
+  }
+
+  .langs-title{
+    height:max(11.5vw,64px);
+    font-size:max(4.4vw,22px);
+  }
+
+  .lang{
+    width:28vw;
+    font-size:max(1.9vw,12px);
+  }
+
+  /* letter grid: the two sets stack, with the same space above, between and below them */
+  .glyphs{
+    --cell:calc(14vw * .9);
+    flex-direction:column;
+    justify-content:flex-start;
+    height:auto;
+    padding:24vw 0;
+    gap:24vw;
+  }
+
+  .foot{
+    padding:20vw 5vw 6vw;
+  }
+
+  .try-btn{
+    width:auto;
+    height:max(4.15vw,44px);
+    padding:0 6vw;
+    display:table;
+    line-height:max(4.15vw,44px);
+    font-size:max(2.2vw,16px);
+  }
+
+  /* phones: no sliding; the credits sit above PITCH as before */
+  .foot-track{
+    display:flex;
+    flex-direction:column;
+    margin-top:15.2vw;   /* phones keep their original gap under the button */
+  }
+
+  .foot-room{
+    display:none;
+  }
+
+  .foot-cols{
+    position:static;
+    order:-1;
+    margin-top:0;
+    grid-template-columns:1fr;
+    row-gap:8vw;
+  }
+
+  .foot-word{
+    margin-top:18.25vw;
+  }
+
+  .foot-cols h3{
+    font-size:max(2.2vw,18px);
+  }
+
+  .foot-cols p{
+    font-size:max(1.1vw,14px);
+    line-height:1.4;
+  }
+
+  .foot-bar{
+    font-size:max(1.1vw,13px);
+  }
+}

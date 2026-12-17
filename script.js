@@ -102,7 +102,7 @@ const PROJECTS = [
       'simultaneously interesting to look at, as well as having a clear system ' +
       'that is easy to follow.',
     // Widths follow the layout: 'left' / 'right' = half (side by side),
-    // 'full' = columns 3–8.
+    // 'third1' / 'third2' / 'third3' = three across, 'full' = columns 3–8.
     images: [
       { src: 'chapter7.jpg',  layout: 'left' },    // cover
       { src: 'chapter8.jpg',  layout: 'full' },    // Chapter 7 opener
@@ -170,8 +170,9 @@ const PROJECTS = [
       'font could look like. I chose Pitch, a monospaced typeface by Klim ' +
       'Type Foundry, and designed a site that showcases it through motion, ' +
       'scroll and play instead of the usual specimen grid.',
-    // Link under the title. Put the live site's address in url.
-    link: { text: 'Visit Live Site Here', url: '' },
+    // Link under the title: the Pitch website itself, kept in the
+    // pitch-website folder (jackcomstock.work/pitch-website/)
+    link: { text: 'Visit Live Site Here', url: 'pitch-website/' },
     color: '#242424',
     ink: '#f0f0f0',
     muted: '#8e8e8e',
@@ -190,10 +191,26 @@ const PROJECTS = [
     title: 'Mmuseumm',
     sidebar: 'Mmuseumm',
     category: 'Branding',
-    year: '',
-    description: '',
-    images: [],
-    previews: []
+    year: '2026',
+    description:
+      'This identity takes its cues from the museum itself. Because the name ' +
+      'is contained with 2 M\u2019s, they create symmetry. The posters use that ' +
+      'symmetry. The headlines are stacked tall and narrow to echo the shape of ' +
+      'the old freight elevator the museum lives in. In posters, the objects are ' +
+      'always shown inside a box, the same way Mmuseumm presents its collection.',
+    color: '#f7ebeb',
+    ink: '#410202',
+    muted: '#e6b5b7',
+    // 'third1' / 'third2' / 'third3' = three across (two columns each)
+    images: [
+      { src: 'mmuseumm1.png', layout: 'full' },     // logo
+      { src: 'mmuseumm2.jpg', layout: 'third1' },   // cologne poster
+      { src: 'mmuseumm3.jpg', layout: 'third2' },   // type poster
+      { src: 'mmuseumm4.jpg', layout: 'third3' },   // cross poster
+      { src: 'mmuseumm5.jpg', layout: 'full' },     // posters on the wall
+      { src: 'mmuseumm6.jpg', layout: 'full' }      // website on a laptop
+    ],
+    previews: ['mmuseumm2.jpg', 'mmuseumm1.png']
   },
   {
     slug: 'uot',
@@ -365,7 +382,7 @@ window.addEventListener('pageshow', (e) => {
 
 
 /* ---------- Cursor ----------
-   A small dot that trails the pointer and opens into a ring over links. */
+   A small dot on the pointer that opens into a ring over links. */
 
 (function setupCursor() {
   if (!finePointer || reduceMotion) return;
@@ -373,7 +390,7 @@ window.addEventListener('pageshow', (e) => {
   document.body.appendChild(dot);
   document.body.classList.add('has-cursor');
 
-  let x = -100, y = -100, cx = -100, cy = -100;
+  let x = -100, y = -100;
   window.addEventListener('mousemove', (e) => {
     x = e.clientX; y = e.clientY;
     dot.classList.add('is-visible');
@@ -385,182 +402,30 @@ window.addEventListener('pageshow', (e) => {
     dot.classList.toggle('is-link', !!e.target.closest('a, button, .media img'));
   });
 
+  // sits exactly on the pointer (no trailing)
   (function follow() {
-    cx += (x - cx) * 0.2;
-    cy += (y - cy) * 0.2;
-    dot.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
+    dot.style.transform = `translate(${x}px, ${y}px)`;
     requestAnimationFrame(follow);
   })();
 })();
 
 
-/* ---------- Smooth scroll ----------
-   Mouse-wheel and trackpad scrolling glide to a stop instead of jumping.
-   Keyboard, scrollbar dragging and touch scrolling stay native.
+/* ---------- Scrolling ----------
+   Plain browser scrolling (no smoothing). This small helper only does
+   the jumps the page needs: landing on a project, the sidebar links,
+   and the loop's invisible swap from the last project back to the first. */
 
-   On the project page, scrolling is kept inside the current project,
-   and both directions follow one rule:
-   - a scroll that reaches the end (or the start) of a project stops
-     there first, however hard it was;
-   - after a short moment at the edge (or as soon as you start a new
-     scroll), keeping on scrolling in that direction moves on to the
-     next (or previous) project. Trackpads never pause between scroll
-     events, so the moment at the edge is measured in time.
-   While that transition plays, scrolling is ignored, and leftover
-   trackpad momentum is swallowed afterwards. */
-
-const SmoothScroll = (() => {
-  const EASE = 0.1;           // lower = smoother/longer glide
-  const EDGE_PUSH = 30;       // a little scrolling past the edge starts the transition (px)
-  const DWELL = 450;          // ms at the edge before continued scrolling counts
-  const REST = 180;           // ...or a pause this long (ms) starts a fresh scroll
-  let target = window.scrollY;
-  let current = window.scrollY;
-  let running = false;
-  let enabled = false;
-  let direction = 0;
-
-  let bounds = null;          // { min, max } scroll range of the current project
-  let edgeHandler = null;     // called with +1 / -1 when you push past an edge
-  let push = 0;
-  let capture = null;         // while set, wheel input drives the transition instead
-  let armed = 0;              // +1 / −1 once pushing past the end / start counts
-  let edgeSince = 0;          // when we arrived at the current edge
-  let edgeSide = 0;           // which edge that was (+1 end, −1 start)
-  let locked = false;
-  let swallowing = false, swallowUntil = 0, lastWheel = 0, lastAbs = 0;
-
-  const maxScroll = () => document.documentElement.scrollHeight - window.innerHeight;
-  const clampPage = (y) => Math.max(0, Math.min(maxScroll(), y));
-  const clampBounds = (y) => (bounds ? Math.max(bounds.min, Math.min(bounds.max, y)) : y);
-
-  function frame() {
-    current += (target - current) * EASE;
-    if (Math.abs(target - current) < 0.5) {
-      current = target;
-      running = false;
-    }
-    window.scrollTo(0, current);
-    if (running) requestAnimationFrame(frame);
+const SmoothScroll = {
+  enable() {},
+  // instant = jump straight there; otherwise the browser's own short glide (sidebar clicks)
+  to(y, instant) {
+    window.scrollTo({ top: y, behavior: instant ? 'instant' : 'smooth' });
+  },
+  // Move the whole page by dy without anything visibly changing (the loop).
+  shift(dy) {
+    window.scrollTo({ top: window.scrollY + dy, behavior: 'instant' });
   }
-  function start() {
-    if (!running) { running = true; requestAnimationFrame(frame); }
-  }
-  function sync() {
-    running = false;
-    target = current = window.scrollY;
-  }
-
-  function onWheel(e) {
-    if (e.ctrlKey) return;                                 // pinch-zoom
-    e.preventDefault();
-    const now = performance.now();
-    const gap = now - lastWheel;
-    lastWheel = now;
-    if (locked) return;
-    let d = e.deltaY;
-    if (e.deltaMode === 1) d *= 40;                        // lines
-    else if (e.deltaMode === 2) d *= window.innerHeight;   // pages
-    if (!d) return;
-
-    if (swallowing) {
-      // Ignore trackpad momentum left over from the last push. Momentum
-      // only ever fades, so a scroll that gets stronger (or comes after a
-      // pause) is you scrolling again, and goes straight through.
-      const a = Math.abs(d);
-      const fading = gap < 180 && a <= lastAbs * 1.15 + 1 && now < swallowUntil;
-      lastAbs = a;
-      if (fading) return;
-      swallowing = false;
-    }
-    lastAbs = Math.abs(d);
-    if (capture) { capture(d); return; }
-    if (!running) target = current = window.scrollY;   // always start from where the page really is
-    if (Math.sign(d) !== direction) push = 0;
-    direction = Math.sign(d);
-
-    const wanted = clampPage(target + d);
-    if (bounds && edgeHandler) {
-      const atBottom = target >= bounds.max - 1;
-      const atTop = target <= bounds.min + 1;
-      // Note when we arrive at an edge; pushing on counts after a moment
-      // there, or straight away if this is a fresh scroll.
-      const side = atBottom ? 1 : atTop ? -1 : 0;
-      if (side !== edgeSide) { edgeSide = side; edgeSince = now; armed = 0; push = 0; }
-      if (side && (gap > REST || now - edgeSince > DWELL)) armed = side;
-      if (d > 0 && atBottom && armed === 1) push += d;
-      else if (d < 0 && atTop && armed === -1) push -= d;
-      else push = 0;
-      if (push > EDGE_PUSH) {
-        const extra = push - EDGE_PUSH;
-        push = 0; armed = 0;
-        edgeHandler(direction, extra);
-        return;
-      }
-    }
-    target = clampBounds(wanted);
-    start();
-  }
-
-  function enable() {
-    if (enabled || reduceMotion) return;
-    enabled = true;
-    window.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('scroll', () => { if (!running) sync(); }, { passive: true });
-    ['keydown', 'mousedown', 'touchstart'].forEach((evt) =>
-      window.addEventListener(evt, sync, { passive: true })
-    );
-    window.addEventListener('resize', () => { target = clampBounds(clampPage(target)); });
-  }
-
-  function to(y, immediate) {
-    y = clampPage(y);
-    if (immediate || reduceMotion || !enabled) {
-      running = false;
-      target = current = y;
-      window.scrollTo(0, y);
-      return;
-    }
-    if (!running) current = window.scrollY;
-    target = clampBounds(y);
-    start();
-  }
-
-  return {
-    enable,
-    to,
-    setBounds(b) { bounds = b; push = 0; armed = 0; edgeSide = 0; },
-    capture(fn) { capture = fn; running = false; if (!fn) sync(); },
-    onEdge(fn) { edgeHandler = fn; },
-    lock() { locked = true; running = false; push = 0; },
-    // After a timed jump (sidebar click): ignore just the tail of the
-    // gesture that triggered it, briefly.
-    unlock() {
-      locked = false;
-      swallowing = true;
-      swallowUntil = performance.now() + 500;
-      sync();
-    },
-    // Ignore the tail end of a scroll gesture for at most `ms`.
-    settleMomentum(ms) {
-      swallowing = true;
-      swallowUntil = performance.now() + ms;
-    },
-    // Move the whole scroll (and any glide in progress) by dy, instantly.
-    shift(dy) {
-      target += dy;
-      current += dy;
-      window.scrollTo(0, window.scrollY + dy);
-    },
-    // Back to normal scrolling straight away.
-    release() {
-      locked = false;
-      swallowing = false;
-      sync();
-    },
-    get direction() { return direction; }
-  };
-})();
+};
 
 
 /* ---------- Home page ---------- */
@@ -743,7 +608,8 @@ function buildWork() {
     if (p.note) notes.push(el('p', 'project-note', p.note));
     if (p.link) {
       const a = el('a', 'project-note project-link', p.link.text);
-      a.href = p.link.url || '#';
+      // a folder link ('pitch-website/') needs index.html added when opened from disk
+      a.href = !p.link.url ? '#' : (!ON_SERVER && p.link.url.endsWith('/') ? p.link.url + 'index.html' : p.link.url);
       if (p.link.url) { a.target = '_blank'; a.rel = 'noopener'; }
       else a.addEventListener('click', (e) => e.preventDefault());   // no address yet
       if (isCopy) a.tabIndex = -1;
@@ -987,34 +853,7 @@ function buildMedia(container, list) {
       frame.allow = 'autoplay; fullscreen; picture-in-picture';
       frame.allowFullscreen = true;
       fig.style.aspectRatio = entry.ratio || '16 / 9';
-      // A see-through layer over the video. A video frame swallows the
-      // scroll wheel, so without it scrolling stalls while the pointer
-      // crosses the video. One click on it plays or pauses the video.
-      // It leaves the player's control bar along the bottom uncovered,
-      // so scrubbing, volume and full screen still work directly.
-      const shield = el('button', 'video-shield');
-      shield.type = 'button';
-      shield.setAttribute('aria-label', 'Play or pause video');
-      let playing = false;
-      const send = (method, value) => {
-        try {
-          frame.contentWindow.postMessage(JSON.stringify(value === undefined ? { method } : { method, value }), '*');
-        } catch (_) {}
-      };
-      window.addEventListener('message', (e) => {
-        if (e.source !== frame.contentWindow) return;
-        let data = e.data;
-        try { if (typeof data === 'string') data = JSON.parse(data); } catch (_) { return; }
-        if (!data || !data.event) return;
-        if (data.event === 'ready') ['play', 'pause', 'ended'].forEach((ev) => send('addEventListener', ev));
-        else if (data.event === 'play') playing = true;
-        else if (data.event === 'pause' || data.event === 'ended') playing = false;
-      });
-      shield.addEventListener('click', () => {
-        send(playing ? 'pause' : 'play');
-        playing = !playing;            // the player confirms with its own event
-      });
-      fig.append(frame, shield);
+      fig.append(frame);
       container.appendChild(fig);
       return { fig, video: true, layout: entry.layout || 'full', loaded: Promise.resolve(true) };
     }
