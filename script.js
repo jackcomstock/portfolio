@@ -5,7 +5,11 @@
    ========================================================== */
 
 // Folder your images live in, relative to the HTML files.
-const IMAGE_PATH = 'images/';
+// Phones get 1200px-wide copies (images/small/): plenty for a phone
+// screen, and much lighter on Safari's memory, which otherwise throws
+// big decoded images away and redraws them while you scroll (flicker).
+const SMALL_SCREEN = window.matchMedia('(max-width: 760px)').matches;
+const IMAGE_PATH = SMALL_SCREEN ? 'images/small/' : 'images/';
 
 /* Contact/About panel */
 const INFO = {
@@ -494,7 +498,6 @@ function buildIndex() {
       const layout = PREVIEW_LAYOUTS[i % PREVIEW_LAYOUTS.length];
       p.previews.slice(0, 2).forEach((src, n) => {
         const img = el('img');
-    img.decoding = 'async';   // decode big images off the main thread, so scrolling doesn't hitch
         img.src = IMAGE_PATH + src;
         img.alt = '';
         img.onerror = () => img.remove();
@@ -910,7 +913,6 @@ function buildMedia(container, list) {
     const fig = el('figure', 'media full');
     const inner = el('div', 'media-inner');
     const img = el('img');
-    img.decoding = 'async';   // decode big images off the main thread, so scrolling doesn't hitch
     img.src = IMAGE_PATH + src;
     img.alt = '';
     inner.appendChild(img);
