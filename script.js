@@ -245,10 +245,20 @@ const easeInOut = (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2,
 const easeOut = (t) => 1 - Math.pow(1 - t, 4);
 
 // Window size without scrollbars, so the CSS grid math is exact.
+// On phones the address bar slides away and back as you scroll, which
+// changes the window height many times a second. Resizing the page for
+// that made everything jump up and down, so on touch screens the height
+// is only updated when the width changes too (turning the phone) or the
+// height changes by a lot.
+const touchScreen = window.matchMedia('(pointer: coarse)').matches;
+let sizedW = 0, sizedH = 0;
 function setPageSize() {
   const root = document.documentElement;
-  root.style.setProperty('--W', root.clientWidth + 'px');
-  root.style.setProperty('--H', window.innerHeight + 'px');
+  const w = root.clientWidth, h = window.innerHeight;
+  if (touchScreen && w === sizedW && Math.abs(h - sizedH) < sizedH * 0.25) return;
+  sizedW = w; sizedH = h;
+  root.style.setProperty('--W', w + 'px');
+  root.style.setProperty('--H', h + 'px');
   root.style.setProperty('--rows', PROJECTS.length);   // home page rows share the height
 }
 setPageSize();
