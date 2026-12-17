@@ -404,7 +404,7 @@ window.addEventListener('pageshow', (e) => {
 
   // sits exactly on the pointer (no trailing)
   (function follow() {
-    dot.style.transform = `translate(${x}px, ${y}px)`;
+    dot.style.translate = `${x}px ${y}px`;   // (the translate property, so the dot's scale doesn't shrink the move)
     requestAnimationFrame(follow);
   })();
 })();
@@ -484,6 +484,7 @@ function buildIndex() {
       const layout = PREVIEW_LAYOUTS[i % PREVIEW_LAYOUTS.length];
       p.previews.slice(0, 2).forEach((src, n) => {
         const img = el('img');
+    img.decoding = 'async';   // decode big images off the main thread, so scrolling doesn't hitch
         img.src = IMAGE_PATH + src;
         img.alt = '';
         img.onerror = () => img.remove();
@@ -646,7 +647,26 @@ function buildWork() {
 
   // ----- Arrivals: hairline + title + details, and images; replay on return -----
   let reveals = [];
-  const collectReveals = () => { reveals = [...document.querySelectorAll('.reveal')]; };
+  const collectReveals = () => { reveals = [...document.querySelectorAll('.reveal')]; pos = null; };
+
+  // ----- Positions, measured once (not on every frame) -----
+  // Reading element positions while scrolling makes the browser redo
+  // its layout every frame, which is what made scrolling feel laggy.
+  // Everything is measured once, from the top of the page, and only
+  // measured again when the page changes size (images loading, resizing).
+  let pos = null;
+  let dirty = true;
+  const docTop = (n) => { let y = 0; for (let e = n; e; e = e.offsetParent) y += e.offsetTop; return y; };
+  function P() {
+    if (!pos) pos = {
+      sec: sections.map(docTop),
+      rev: reveals.map((n) => [docTop(n), n.offsetHeight])
+    };
+    return pos;
+  }
+  const remeasure = () => { pos = null; dirty = true; };
+  if ('ResizeObserver' in window) new ResizeObserver(remeasure).observe(main);
+  window.addEventListener('resize', remeasure);
   collectReveals();
   // Things animate in only while you're scrolling down. Scrolling up,
   // anything coming into view is simply there. Each resets once it has
@@ -663,10 +683,11 @@ function buildWork() {
     }
   }
   function checkArrivals(vh, goingDown) {
-    reveals.forEach((n) => {
-      const r = n.getBoundingClientRect();
-      if (r.top < vh * 0.9 && r.bottom > 0) show(n, 'is-in', goingDown);
-      else if (r.top > vh) n.classList.remove('is-in');
+    const y = window.scrollY, rev = P().rev;
+    reveals.forEach((n, i) => {
+      const top = rev[i][0] - y, bottom = top + rev[i][1];
+      if (top < vh * 0.9 && bottom > 0) show(n, 'is-in', goingDown);
+      else if (top > vh) n.classList.remove('is-in');
     });
   }
 
@@ -680,14 +701,14 @@ function buildWork() {
     requestAnimationFrame(() => to.classList.remove('no-anim'));
   }
   function wrap() {
-    const y = window.scrollY;
-    const period = sections[COPY_FIRST].offsetTop - sections[FIRST].offsetTop;
-    if (y >= sections[COPY_FIRST].offsetTop) {               // reached the copy of Sarofsky
+    const y = window.scrollY, sec = P().sec;
+    const period = sec[COPY_FIRST] - sec[FIRST];
+    if (y >= sec[COPY_FIRST]) {               // reached the copy of Sarofsky
       matchState(sections[COPY_FIRST], sections[FIRST]);
       matchState(sections[COPY_FIRST - 1], sections[0]);
       SmoothScroll.shift(-period);
       return true;
-    } else if (y < sections[FIRST].offsetTop * 0.5) {        // up into the copy of UOT 2026
+    } else if (y < sec[FIRST] * 0.5) {        // up into the copy of UOT 2026
       matchState(sections[0], sections[COPY_FIRST - 1]);
       matchState(sections[FIRST], sections[COPY_FIRST]);
       SmoothScroll.shift(period);
@@ -714,13 +735,15 @@ function buildWork() {
     return { bg: rgb(p.color || '#ffffff'), ink: rgb(p.ink || '#000000'), muted: rgb(p.muted || '#a3a3a3') };
   });
   let lastColors = '';
+  const uiParts = () => [document.querySelector('.site-header'), sidebar, folio, document.querySelector('.cursor')].filter(Boolean);
   function updateTheme(vh) {
     // the project whose top has passed the start line most recently
+    const y = window.scrollY, sec = P().sec;
     let k = 0;
-    sections.forEach((s, i) => { if (s.getBoundingClientRect().top <= vh * BLEND.start) k = i; });
+    sec.forEach((top, i) => { if (top - y <= vh * BLEND.start) k = i; });
     let from = palette[k], to = palette[k], t = 0;
     if (k > 0) {
-      const top = sections[k].getBoundingClientRect().top;
+      const top = sec[k] - y;
       t = clamp01((vh * BLEND.start - top) / (vh * (BLEND.start - BLEND.end)));
       t = t * t * (3 - 2 * t);                     // ease in and out
       from = palette[k - 1];
@@ -732,15 +755,21 @@ function buildWork() {
     if (key === lastColors) return;
     lastColors = key;
     document.body.style.background = bg;
-    document.body.style.setProperty('--ui-ink', ink);
-    document.body.style.setProperty('--ui-muted', muted);
+    // Only the header, list, page number and cursor use these colors, so
+    // they're set on those alone (setting them on <body> made the browser
+    // restyle the whole page on every frame of a color change).
+    uiParts().forEach((n) => {
+      n.style.setProperty('--ui-ink', ink);
+      n.style.setProperty('--ui-muted', muted);
+    });
   }
 
   let settled = false;   // until images are placed, stay on the project asked for
   function updateCurrent(vh) {
     updateTheme(vh);
+    const y = window.scrollY;
     let k = 0;
-    sections.forEach((s, i) => { if (s.getBoundingClientRect().top <= vh * 0.5) k = i; });
+    P().sec.forEach((top, i) => { if (top - y <= vh * 0.5) k = i; });
     // Before the images are placed the page is still changing height, so
     // trust the project asked for, and leave the address bar alone (the
     // browser uses it to jump to the right project once loading finishes).
@@ -769,6 +798,9 @@ function buildWork() {
   function tick() {
     const vh = window.innerHeight;
     const y = window.scrollY;
+    // nothing moved and nothing changed size: nothing to do this frame
+    if (y === lastY && !dirty && current !== -1) { requestAnimationFrame(tick); return; }
+    dirty = false;
     if (y !== lastY) goingDown = y > lastY;
     lastY = y;
     if (ready) {
@@ -814,13 +846,14 @@ function buildWork() {
     if (n.getBoundingClientRect().top < window.innerHeight) n.classList.add('is-in');
   });
   void first.offsetWidth;
-  requestAnimationFrame(() => { first.classList.remove('no-anim'); ready = true; });
+  requestAnimationFrame(() => { first.classList.remove('no-anim'); ready = true; dirty = true; });
 
   // Images change page heights once loaded; stay on the chosen project.
   Promise.all(mediaReady).then(() => {
     if (!userScrolled) SmoothScroll.to(startAt(), true);
     collectReveals();
     settled = true;
+    dirty = true;
   });
   // The browser jumps to the address's project once everything has loaded;
   // make sure it's the one asked for.
@@ -862,6 +895,7 @@ function buildMedia(container, list) {
     const fig = el('figure', 'media full');
     const inner = el('div', 'media-inner');
     const img = el('img');
+    img.decoding = 'async';   // decode big images off the main thread, so scrolling doesn't hitch
     img.src = IMAGE_PATH + src;
     img.alt = '';
     inner.appendChild(img);

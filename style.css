@@ -71,30 +71,31 @@ img { display: block; max-width: 100%; }
 /* ---------- Cursor ---------- */
 
 .cursor {
+  /* Always a 64px circle, shrunk with scale to make the 10px dot.
+     Animating scale (rather than width/height) keeps the browser from
+     redoing the page layout on every frame when the dot grows into the
+     ring, which used to happen constantly while scrolling over images. */
   position: fixed;
   top: 0; left: 0;
   z-index: 200;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
   border: 1px solid #fff;
   border-radius: 50%;
   background: #fff;
   mix-blend-mode: difference;
   pointer-events: none;
   opacity: 0;
-  transition:
-    width .5s var(--ease-out), height .5s var(--ease-out), margin .5s var(--ease-out),
-    background-color .3s ease, opacity .3s ease;
+  scale: .15625;                       /* 10px dot */
+  transition: scale .5s var(--ease-out), background-color .3s ease, opacity .3s ease;
 }
 .cursor.is-visible { opacity: 1; }
 .cursor.is-link {
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
+  scale: 1;                            /* 64px ring */
   background: transparent;
 }
-.cursor.is-down { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+.cursor.is-down { scale: .09375; }     /* 6px while pressed */
 @media (pointer: fine) {
   .has-cursor, .has-cursor a { cursor: none; }
 }
